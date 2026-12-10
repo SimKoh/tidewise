@@ -117,8 +117,10 @@ input:focus,select:focus{border-color:var(--fresh);outline:none}
 .tpl{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .tpl input{width:22px;height:22px;min-height:0;flex:none;-webkit-appearance:checkbox;appearance:auto;accent-color:var(--fresh)}
 .tpl span{flex:1}.tpl small{color:var(--mut)}
-.toast{position:fixed;left:50%;bottom:calc(146px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:14px;display:none;gap:14px;align-items:center;z-index:30;font-size:15px;max-width:calc(100% - 32px)}
-.toast.on{display:flex}.toast button{background:none;border:0;color:var(--gold);font-weight:800;min-height:36px}
+.toast{position:fixed;left:16px;right:90px;max-width:460px;bottom:calc(80px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--card) 90%,var(--ink));color:var(--ink);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.14);padding:8px 8px 8px 14px;border-radius:16px;display:none;gap:10px;align-items:center;justify-content:space-between;z-index:30;font-size:14.5px;font-weight:600}
+.toast.on{display:flex;animation:tin .25s ease-out}.toast button{background:none;border:0;color:var(--fresh2);font-weight:750;min-height:36px;padding:0 8px;white-space:nowrap}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.undo{border:0;background:none;padding:0;color:var(--fresh2);font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
 .party{position:fixed;inset:0;z-index:35;display:grid;place-items:center;pointer-events:none}
 .party div{background:var(--fresh);color:#fff;font-weight:800;font-size:24px;padding:16px 24px;border-radius:20px;box-shadow:0 12px 40px rgba(0,0,0,.25);animation:party 2.6s ease forwards;text-align:center}
@@ -157,7 +159,7 @@ const TEMPLATES=[['Müll rausbringen','Küche',3],['Spülmaschine ausräumen','K
   ['Rauchmelder testen','Allgemein',365],['Waschmaschine reinigen','Wäsche',60],['Wäsche waschen','Wäsche',4]];
 
 /* ---------- Zustand ---------- */
-const blank=()=>({v:1,tasks:[],log:[],sound:true,lastBackup:0});
+const blank=()=>({v:1,tasks:[],log:[],lastBackup:0});
 function norm(d){const b=blank();if(!d||typeof d!=='object')return b;const o={...b,...d};if(!Array.isArray(o.tasks))o.tasks=[];if(!Array.isArray(o.log))o.log=[];return o}
 let S=blank();try{const r=localStorage.getItem(KEY);if(r)S=norm(JSON.parse(r))}catch(e){}
 let tab='home',room='all';
@@ -193,7 +195,7 @@ function vHome(){const all=S.tasks;const list=all.filter(inRoom);
   const sc=homeScore(list),due=list.filter(t=>state(t)==='due'),soon=list.filter(t=>state(t)==='soon'),fr=list.filter(t=>state(t)==='fresh');
   const st=streak();const by=(a,b)=>fresh(a)-fresh(b);
   const rooms=[...new Set(all.map(t=>t.room))];
-  let h=`<header><h1>${APP}</h1><button class="iconbtn" data-act="sound" aria-label="Ton ${S.sound?'aus':'an'}">${S.sound?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 10l4 4M21 10l-4 4"/></svg>'}</button></header>
+  let h=`<header><h1>${APP}</h1></header>
   <div class="hero"><div class="ring">${ringSvg(shownScore??sc)}<div class="v"><div><span id="hval">${Math.round((shownScore??sc)*100)}</span>%<small>frisch</small></div></div></div>
   <div><b>${sc>=.999?'Alles frisch!':due.length?due.length===1?'Eine Sache ist dran':due.length+' Sachen sind dran':'Gerade gut im Rhythmus'}</b><p>${room==='all'?'Dein Zuhause':esc(room)} ist zu ${Math.round(sc*100)} % frisch.${soon.length?' '+soon.length+' bald fällig.':''}</p>${st?`<span class="streak">🔥 ${st} ${st===1?'Tag':'Tage'} am Stück</span>`:''}</div></div>`;
   if(rooms.length>1)h+=`<div class="chips"><button class="chip" data-room="all" aria-pressed="${room==='all'}">Alle</button>${rooms.map(r=>`<button class="chip" data-room="${esc(r)}" aria-pressed="${room===r}">${esc(r)}</button>`).join('')}</div>`;
@@ -218,7 +220,6 @@ function vHist(){const now=Date.now(),today=sod(now);
 function vMore(){const days=S.lastBackup?Math.floor((Date.now()-S.lastBackup)/DAY):null;
   return `<header><h1>Einstellungen</h1></header>
   <h2>Aufgaben</h2><div class="actions"><button class="btn pri" data-act="new">+ Neue Aufgabe</button><button class="btn" data-act="templates">Vorlagen</button></div>
-  <h2>Ton</h2><div class="actions"><button class="btn" data-act="sound">${S.sound?'Ton ausschalten':'Ton einschalten'}</button></div>
   <h2>Daten sichern</h2><p class="mut" style="font-size:14.5px;margin:0">Alles bleibt nur auf diesem Gerät. ${days==null?'Noch nie gesichert.':'Letzte Sicherung vor '+days+(days===1?' Tag.':' Tagen.')}</p>
   <div class="actions"><button class="btn pri" data-act="export">Sicherung speichern</button><button class="btn" data-act="import">Sicherung laden</button></div>
   <input type="file" id="file" accept="application/json,.json" hidden>
@@ -235,14 +236,7 @@ function animateScore(from,to){const r=48,c=2*Math.PI*r;const el=$('hfill'),v=$(
   const t0=performance.now(),d=900;const step=n=>{const k=Math.min(1,(n-t0)/d),e=1-Math.pow(1-k,3);v.textContent=Math.round((from+(to-from)*e)*100);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
 
 /* ---------- Belohnung: Ton, Konfetti, Haptik ---------- */
-let ac=null,combo=0,comboT=0;
-const SCALE=[523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.51];
-function chime(step,big){if(!S.sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
-  const notes=big?[0,2,4,7]:[step,step+2];notes.forEach((n,i)=>{const f=SCALE[Math.min(n,SCALE.length-1)]*(n>=SCALE.length?2:1);
-    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*(big?.09:.07);o.type='sine';o.frequency.value=f;
-    const o2=ac.createOscillator();o2.type='triangle';o2.frequency.value=f*2;const g2=ac.createGain();g2.gain.value=.15;o2.connect(g2).connect(g);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+(big?.9:.55));
-    o.connect(g).connect(ac.destination);o.start(t);o2.start(t);o.stop(t+1);o2.stop(t+1)})}catch(e){}}
+let combo=0,comboT=0;
 function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 const fx=$('fx'),ctx=fx.getContext('2d');let parts=[],running=false;
 function sizeFx(){const r=devicePixelRatio||1;fx.width=innerWidth*r;fx.height=innerHeight*r;ctx.setTransform(r,0,0,r,0,0)}sizeFx();addEventListener('resize',sizeFx);
@@ -256,21 +250,22 @@ function party(title,sub){const d=document.createElement('div');d.className='par
   for(let i=0;i<5;i++)setTimeout(()=>burst(innerWidth*(.15+Math.random()*.7),innerHeight*(.25+Math.random()*.3),40,1.3),i*160)}
 
 /* ---------- Abhaken ---------- */
-let undo=null;
+let undo=null,undos={},rr=null;
+function undoDone(id){const u=undos[id];const t=S.tasks.find(x=>x.id===id);if(!u||!t)return;
+  t.last=u.last;S.log=S.log.filter(l=>!(l.task===id&&l.t===u.t));delete undos[id];combo=Math.max(0,combo-1);save()}
 function complete(id,btn){const t=S.tasks.find(x=>x.id===id);if(!t)return;
-  const before=homeScore(S.tasks.filter(inRoom));const prev=JSON.stringify(S);const pts=points(t);const now=Date.now();
+  const before=homeScore(S.tasks.filter(inRoom));const prevLast=t.last;const pts=points(t);const now=Date.now();
   t.last=now;S.log.push({t:now,task:t.id,name:t.name,pts});persist();
   const after=homeScore(S.tasks.filter(inRoom));
   combo=now-comboT<120000?combo+1:0;comboT=now;
   const card=$('t_'+id);const r=btn.getBoundingClientRect();
   btn.classList.remove('holding');btn.classList.add('ok');btn.style.setProperty('--p',0);
   if(card){card.classList.add('done');const m=card.querySelector('.meter i');m.style.width='100%';m.style.background='var(--fresh)';
-    card.querySelector('small').innerHTML=`Frisch! · ${esc(ivLabel(t.every))}`;const p=document.createElement('span');p.className='pts';p.textContent='+'+pts;card.appendChild(p)}
-  burst(r.left+r.width/2,r.top+r.height/2,26+Math.min(combo,6)*6,1+Math.min(combo,6)*.08);chime(Math.min(combo,5),false);buzz([12,40,18]);
+    card.querySelector('small').innerHTML=`Frisch! · <button class="undo" data-undo="${esc(id)}">Rückgängig</button>`;const p=document.createElement('span');p.className='pts';p.textContent='+'+pts+(combo>=2?' ×'+(combo+1):'');card.appendChild(p)}
+  burst(r.left+r.width/2,r.top+r.height/2,26+Math.min(combo,6)*6,1+Math.min(combo,6)*.08);buzz([12,40,18]);
   if($('hfill')){animateScore(before,after)}
-  undo=prev;toast(combo>=2?`${combo+1} hintereinander! +${pts}`:`Erledigt +${pts}`,true);
-  setTimeout(()=>{if(tab==='home'&&!ov.classList.contains('on'))render()},1500);
-  if(after>=.999&&before<.999&&S.tasks.filter(inRoom).length>1)setTimeout(()=>{chime(0,true);party('Alles frisch!',room==='all'?'Dein ganzes Zuhause glänzt.':room+' glänzt.')},500)}
+  $('toast').classList.remove('on');undos[id]={last:prevLast,t:now};clearTimeout(rr);rr=setTimeout(()=>{undos={};if(tab==='home'&&!ov.classList.contains('on'))render()},3200);
+  if(after>=.999&&before<.999&&S.tasks.filter(inRoom).length>1)setTimeout(()=>{party('Alles frisch!',room==='all'?'Dein ganzes Zuhause glänzt.':room+' glänzt.')},500)}
 
 let hold=null;const HOLD_MS=550;
 function startHold(btn){if(hold)return;btn.classList.add('holding');const t0=performance.now();
@@ -337,13 +332,13 @@ function importFile(e){const f=e.target.files[0];if(!f)return;const r=new FileRe
 document.addEventListener('click',e=>{const b=e.target.closest('button,[data-edit]');if(!b)return;const d=b.dataset;
   if(d.tab){tab=d.tab;close();render();scrollTo(0,0);return}
   if(d.room){room=d.room;render();return}
+  if(d.undo)return undoDone(d.undo);
   if(d.edit)return taskForm(S.tasks.find(t=>t.id===d.edit));
   if(d.del){close();return withUndo('Aufgabe gelöscht',()=>{S.tasks=S.tasks.filter(t=>t.id!==d.del)})}
   switch(d.act){
     case 'close':close();break;
     case 'new':taskForm();break;
     case 'templates':templates();break;
-    case 'sound':S.sound=!S.sound;save();if(S.sound)chime(2,false);break;
     case 'export':exportData();break;
     case 'import':$('file').click();break;
     case 'wipe':withUndo('Alle Daten gelöscht',()=>{S=blank();room='all'});break;
